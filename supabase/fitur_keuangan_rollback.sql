@@ -7,7 +7,8 @@
 --
 -- Lalu membuat ulang ai_usage, ai_quota(), dan ai_consume() sesuai definisi
 -- yang ada di database sebelum fitur_keuangan.sql dijalankan. Riwayat
--- pemakaian kata AI yang lama tidak bisa dikembalikan (tabel dibuat kosong).
+-- pemakaian kata AI yang lama (2 baris saat dicek) tidak bisa dikembalikan:
+-- tabel dibuat kosong.
 -- =====================================================================
 
 begin;
@@ -38,30 +39,30 @@ drop table if exists public.categories;
 drop function if exists public.categories_before_write();
 
 -- ---------------------------------------------------------------------
--- 2. Buat ulang ai_usage
---    Kolom (nama, tipe, not null, default) dibaca dari database:
---    user_id, period_key, words, updated_at.
---    BELUM DIPASTIKAN dari database (koneksi terputus saat membaca):
---    primary key, foreign key ke auth.users, RLS, dan policy. Yang ditulis
---    di bawah adalah perkiraan: kunci (user_id, period_key) pasti ada karena
---    dibutuhkan "on conflict" di ai_consume(). Cek dulu sebelum menjalankan
---    fitur_keuangan.sql bila ingin persis sama:
---      select conname, pg_get_constraintdef(oid) from pg_constraint
---       where conrelid = 'public.ai_usage'::regclass;
---      select * from pg_policies where tablename = 'ai_usage';
+-- 2. Buat ulang ai_usage — persis seperti definisi di database
+--    (kolom, kunci, foreign key, RLS, policy, dan hak akses dibaca dari database)
 -- ---------------------------------------------------------------------
 create table if not exists public.ai_usage (
-  user_id    uuid not null references auth.users (id) on delete cascade,
+  user_id    uuid not null,
   period_key text not null,
   words      integer not null default 0,
   updated_at timestamptz not null default now(),
-  primary key (user_id, period_key)
+  constraint ai_usage_pkey primary key (user_id, period_key),
+  constraint ai_usage_user_id_fkey foreign key (user_id) references auth.users (id) on delete cascade
 );
 
 alter table public.ai_usage enable row level security;
--- Tidak ada policy: tabel hanya dibaca/ditulis lewat fungsi security definer
--- ai_quota() dan ai_consume().
+
+drop policy if exists "ai_usage lihat sendiri" on public.ai_usage;
+create policy "ai_usage lihat sendiri" on public.ai_usage
+  for select to authenticated
+  using (user_id = (select auth.uid()));
+
+-- Hak akses semula: anon & authenticated hanya baca (tanpa tambah/ubah/hapus);
+-- penulisan lewat fungsi security definer ai_consume().
 revoke all on table public.ai_usage from anon, authenticated;
+grant select, truncate, references, trigger on table public.ai_usage to anon, authenticated;
+grant all on table public.ai_usage to service_role;
 
 -- ---------------------------------------------------------------------
 -- 3. ai_quota() — persis seperti definisi di database
