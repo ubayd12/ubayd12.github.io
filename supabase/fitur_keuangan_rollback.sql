@@ -61,7 +61,7 @@ create policy "ai_usage lihat sendiri" on public.ai_usage
 -- Hak akses semula: anon & authenticated hanya baca (tanpa tambah/ubah/hapus);
 -- penulisan lewat fungsi security definer ai_consume().
 revoke all on table public.ai_usage from anon, authenticated;
-grant select, truncate, references, trigger on table public.ai_usage to anon, authenticated;
+grant select, truncate, references, trigger, maintain on table public.ai_usage to anon, authenticated;
 grant all on table public.ai_usage to service_role;
 
 -- ---------------------------------------------------------------------
