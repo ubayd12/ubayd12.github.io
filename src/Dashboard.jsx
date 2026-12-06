@@ -64,7 +64,11 @@ export default function Dashboard({ session, profile, profileError }) {
   const loadKategori = useCallback(async () => {
     const { data, error } = await supabase.from('categories').select('*').order('created_at').order('nama')
     if (error) setKatError('Kategori belum bisa dimuat: ' + pesanError(error))
-    else { setKatError(''); setKategori(data) }
+    else {
+      setKatError('')
+      // Urutan dibuat; "Lainnya" selalu paling akhir
+      setKategori([...data].sort((a, b) => (a.nama === 'Lainnya') - (b.nama === 'Lainnya')))
+    }
   }, [])
   useEffect(() => { loadKategori() }, [loadKategori])
 

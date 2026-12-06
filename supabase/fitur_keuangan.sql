@@ -96,22 +96,23 @@ language sql
 security definer
 set search_path = ''
 as $$
-  insert into public.categories (user_id, nama, jenis, ikon, warna)
-  select p_user, v.nama, v.jenis, v.ikon, v.warna
+  -- created_at berurutan supaya urutan tampil sama dengan daftar ini
+  insert into public.categories (user_id, nama, jenis, ikon, warna, created_at)
+  select p_user, v.nama, v.jenis, v.ikon, v.warna, now() + v.urut * interval '1 millisecond'
   from (values
-    ('Makan',        'pengeluaran', '🍽️', '#ef4444'),
-    ('Transportasi', 'pengeluaran', '🚌', '#f97316'),
-    ('Belanja',      'pengeluaran', '🛒', '#eab308'),
-    ('Tagihan',      'pengeluaran', '🧾', '#8b5cf6'),
-    ('Hiburan',      'pengeluaran', '🎬', '#ec4899'),
-    ('Kesehatan',    'pengeluaran', '💊', '#14b8a6'),
-    ('Pendidikan',   'pengeluaran', '📚', '#3b82f6'),
-    ('Lainnya',      'pengeluaran', '📦', '#64748b'),
-    ('Gaji',         'pemasukan',   '💼', '#16a34a'),
-    ('Bonus',        'pemasukan',   '🎁', '#22c55e'),
-    ('Usaha',        'pemasukan',   '🏪', '#0d9488'),
-    ('Lainnya',      'pemasukan',   '💰', '#64748b')
-  ) as v (nama, jenis, ikon, warna)
+    (1,  'Makan',        'pengeluaran', '🍽️', '#ef4444'),
+    (2,  'Transportasi', 'pengeluaran', '🚌', '#f97316'),
+    (3,  'Belanja',      'pengeluaran', '🛒', '#eab308'),
+    (4,  'Tagihan',      'pengeluaran', '🧾', '#8b5cf6'),
+    (5,  'Hiburan',      'pengeluaran', '🎬', '#ec4899'),
+    (6,  'Kesehatan',    'pengeluaran', '💊', '#14b8a6'),
+    (7,  'Pendidikan',   'pengeluaran', '📚', '#3b82f6'),
+    (8,  'Lainnya',      'pengeluaran', '📦', '#64748b'),
+    (9,  'Gaji',         'pemasukan',   '💼', '#16a34a'),
+    (10, 'Bonus',        'pemasukan',   '🎁', '#22c55e'),
+    (11, 'Usaha',        'pemasukan',   '🏪', '#0d9488'),
+    (12, 'Lainnya',      'pemasukan',   '💰', '#64748b')
+  ) as v (urut, nama, jenis, ikon, warna)
   on conflict do nothing
 $$;
 
